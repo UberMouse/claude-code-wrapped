@@ -77,6 +77,8 @@ async function main(): Promise<void> {
   const tokensByKind: Record<string, TokenTotals> = {};
   const tokensByProjectMonth: Record<string, Record<string, TokenTotals>> = {};
   const unpricedModels = new Set<string>();
+  // Output tokens per day per model in the person's own sessions: which model they were driving.
+  const mainModelByDay: Record<string, Record<string, number>> = {};
   const modelSpan: Record<string, { first: string; last: string; messages: number; output: number }> = {};
   const versionsFirst: Record<string, string> = {};
   const versionSessionsByMonth: Record<string, Record<string, number>> = {};
@@ -144,6 +146,7 @@ async function main(): Promise<void> {
       }
       sessionCost += cost ?? 0;
       sessionOutput += output;
+      if (rec.kind === "main") add((mainModelByDay[dayKey(ms)] ??= {}), model, output);
       const span = (modelSpan[model] ??= { first: new Date(ms).toISOString(), last: new Date(ms).toISOString(), messages: 0, output: 0 });
       const iso = new Date(ms).toISOString();
       if (iso < span.first) span.first = iso;
@@ -342,7 +345,7 @@ async function main(): Promise<void> {
         : null,
     },
     parallelism: { sessionPeak, agentPeak, worktreePeak, subagentsByType },
-    tokens: { byModel, byMonth, byKind: tokensByKind, byDay, unpricedModels: [...unpricedModels] },
+    tokens: { byModel, byMonth, byKind: tokensByKind, byDay, mainModelByDay, unpricedModels: [...unpricedModels] },
     models: modelSpan,
     claudeCode: { versionsFirst, versionSessionsByMonth },
     tooling: {
