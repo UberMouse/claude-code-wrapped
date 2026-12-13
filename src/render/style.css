@@ -39,9 +39,9 @@ a { color: var(--accent); }
 .card .visual { margin-top: 2.5rem; max-width: 60rem; }
 .card .visual svg { width: 100%; height: auto; display: block; }
 .card .visual svg text { fill: rgba(255,255,255,0.85); font-size: 12px; }
-.card .list { display: grid; gap: 0.5rem; font-size: 1.05rem; }
-.card .list .row { display: flex; gap: 1rem; align-items: baseline; }
-.card .list .row .k { flex: 0 0 auto; min-width: 9ch; font-variant-numeric: tabular-nums; font-weight: 700; }
+.card .list { display: grid; grid-template-columns: max-content 1fr; gap: 0.5rem 1rem; font-size: 1.05rem; align-items: baseline; }
+.card .list .row { display: contents; }
+.card .list .row .k { font-variant-numeric: tabular-nums; font-weight: 700; text-align: right; }
 .card .list .row .v { color: rgba(255,255,255,0.88); }
 .card .stats { display: flex; gap: 3rem; flex-wrap: wrap; }
 .card .stats .n { font-size: clamp(2rem, 5vw, 4rem); font-weight: 800; }
@@ -110,3 +110,7 @@ table.events { width: 100%; border-collapse: collapse; font-size: 0.85rem; margi
 table.events td, table.events th { text-align: left; padding: 0.35rem 0.5rem; border-bottom: 1px solid var(--line); vertical-align: top; }
 table.events th { color: var(--text-secondary); font-weight: 600; }
 footer { color: var(--text-secondary); font-size: 0.8rem; padding: 2rem 3vw; }
+.clean-toggle {
+  position: absolute; top: 1rem; right: 1rem; z-index: 20; background: rgba(0,0,0,0.35); color: #fff;
+  border: 1px solid rgba(255,255,255,0.3); border-radius: 999px; padding: 0.35rem 0.9rem; font-size: 0.8rem; cursor: pointer;
+}

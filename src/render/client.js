@@ -144,13 +144,16 @@ function buildDeck() {
   const cards = F?.cards?.length ? F.cards : defaultCards()
   const deck = $('#deck')
   const nav = el('div', { class: 'deck-nav' })
+  // A kind's chart shows once, on its first card; later cards of the same kind are copy only.
+  const shownKinds = new Set()
   const nodes = cards.map((c, i) => {
     const node = el('section', { class: `card g${i % 6}`, 'aria-roledescription': 'slide', 'aria-label': `${i + 1} of ${cards.length}` },
       el('div', { class: 'eyebrow' }, c.eyebrow),
       el('div', { class: `big${String(c.big).length > 14 ? ' wordy' : ''}` }, c.big),
       c.body ? el('div', { class: 'body' }, c.body) : null,
     )
-    const v = visualFor(c.kind)
+    const v = shownKinds.has(c.kind) ? null : visualFor(c.kind)
+    shownKinds.add(c.kind)
     if (v) node.append(el('div', { class: 'visual' }, v))
     deck.append(node)
     nav.append(el('button', { 'aria-label': `card ${i + 1}`, onclick: () => show(i) }))
@@ -205,7 +208,7 @@ function buildTimeline() {
   $('#legend').append(...LANES.map((l) => el('span', { style: `--c:${l.color}` }, l.label)),
     el('span', { style: '--c:transparent;border:1px dashed' }, 'dashed ring: not confirmed by the fact-check'))
 
-  const weeks = DATA.weeks
+  let weeks = DATA.weeks
   const events = (F?.timeline ?? [])
   const holder = $('#timeline')
   function draw() {
@@ -223,9 +226,11 @@ function buildTimeline() {
     for (const era of F?.eras ?? []) {
       const ex = x(era.start), ew = Math.max(2, x(era.end) - ex)
       const i = (F.eras.indexOf(era) % 6) + 1
+      const clipId = `era-clip-${F.eras.indexOf(era)}`
       const g = svg('g', { class: 'era' },
-        svg('rect', { x: ex, y, width: ew, height: 34, rx: 6, fill: `var(--series-${i})` }),
-        svg('text', { x: ex + 6, y: y + 21 }, document.createTextNode(era.name)))
+        svg('clipPath', { id: clipId }, svg('rect', { x: ex, y, width: ew - 6, height: 34 })),
+        svg('rect', { x: ex + 1, y, width: ew - 2, height: 34, rx: 6, fill: `var(--series-${i})` }),
+        svg('text', { x: ex + 7, y: y + 21, 'clip-path': `url(#${clipId})` }, document.createTextNode(era.name)))
       g.addEventListener('mousemove', (e) => showTip(e, `<b>${era.name}</b><span class="muted">${era.start} → ${era.end}</span><br>${era.summary}`))
       g.addEventListener('mouseleave', hideTip)
       parts.push(g)
@@ -273,6 +278,10 @@ function buildTimeline() {
         svg('line', { x1: left, x2: W - right, y1: y + 22, y2: y + 22, class: 'grid' }))
       if (lane.key === 'model' && on) {
         // The model their own sessions mostly ran on, week by week; labelled where it changes.
+        // A single week on another model is noise for "what were you driving": fold it into its neighbours.
+        const main = weeks.map((w) => w.mainModel)
+        for (let i = 1; i < main.length - 1; i++) if (main[i - 1] === main[i + 1] && main[i] !== main[i - 1]) main[i] = main[i - 1]
+        weeks = weeks.map((w, i) => ({ ...w, mainModel: main[i] }))
         let runStart = 0
         weeks.forEach((w, i) => {
           const next = weeks[i + 1]
@@ -285,7 +294,7 @@ function buildTimeline() {
           band.addEventListener('mousemove', (e) => showTip(e, `<b>${w.mainModel}</b><span class="muted">main model, weeks of ${first.start} → ${w.start}</span>`))
           band.addEventListener('mouseleave', hideTip)
           parts.push(band)
-          if (ex - sx > 40) parts.push(svg('text', { x: sx + 3, y: y + 50 }, document.createTextNode(w.mainModel)))
+          if (ex - sx > w.mainModel.length * 6.5 + 8) parts.push(svg('text', { x: sx + 3, y: y + 50 }, document.createTextNode(w.mainModel)))
         })
       }
       if (on) {
@@ -341,6 +350,28 @@ function buildMoments() {
   for (const m of F.topMoments ?? []) holder.append(el('div', { class: 'panel' }, el('h3', {}, m.title), el('div', { class: 'muted' }, m.date), el('p', {}, m.story)))
   for (const q of F.topQuotes ?? []) holder.append(el('div', { class: 'panel' }, el('blockquote', {}, q.text), el('div', { class: 'muted' }, `${q.date} · ${q.why}`)))
 }
+
+// Masks swearing in quotes for screenshots you'll share; the page opens with the words as you typed them.
+const SWEARS = /\b(fuck\w*|shit\w*|bullshit|crap\w*|damn\w*|bastard\w*|wtf|ffs|bloody|arse\w*|ass(hole)?s?|dick\w*|piss\w*|cunt\w*|bollocks)\b/gi
+const originals = new WeakMap()
+function setClean(on) {
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
+  for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+    if (n.parentElement?.closest('script, style')) continue
+    if (on) {
+      const masked = n.nodeValue.replace(SWEARS, (w) => w[0] + '*'.repeat(w.length - 1))
+      if (masked !== n.nodeValue) { originals.set(n, n.nodeValue); n.nodeValue = masked }
+    } else if (originals.has(n)) n.nodeValue = originals.get(n)
+  }
+}
+let clean = false
+new MutationObserver(() => { if (clean) setClean(true) }).observe(document.body, { childList: true, subtree: true })
+$('#deck').append(el('button', { class: 'clean-toggle', 'aria-pressed': 'false', onclick: (e) => {
+  clean = !clean
+  setClean(clean)
+  e.target.setAttribute('aria-pressed', String(clean))
+  e.target.textContent = clean ? 'Language: clean' : 'Language: as typed'
+} }, 'Language: as typed'))
 
 buildDeck()
 buildTimeline()
