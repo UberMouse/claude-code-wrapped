@@ -1,0 +1,25 @@
+{
+  "name": "wrapped",
+  "private": true,
+  "type": "module",
+  "description": "A year-in-review of your Claude Code transcripts and GitHub pull requests",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "collect": "npm run collect:transcripts && npm run collect:github && npm run collect:changelog",
+    "collect:transcripts": "node src/collect/transcripts.ts",
+    "collect:github": "node src/collect/github.ts",
+    "collect:changelog": "node src/collect/changelog.ts",
+    "aggregate": "node src/aggregate/index.ts",
+    "digests": "node src/aggregate/digests.ts",
+    "workflow-args": "node src/aggregate/workflowArgs.ts",
+    "final": "node src/aggregate/final.ts",
+    "render": "node src/render/index.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "typescript": "^7.0.2"
+  }
+}
