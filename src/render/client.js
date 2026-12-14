@@ -230,7 +230,8 @@ function buildTimeline() {
       const g = svg('g', { class: 'era' },
         svg('clipPath', { id: clipId }, svg('rect', { x: ex, y, width: ew - 6, height: 34 })),
         svg('rect', { x: ex + 1, y, width: ew - 2, height: 34, rx: 6, fill: `var(--series-${i})` }),
-        svg('text', { x: ex + 7, y: y + 21, 'clip-path': `url(#${clipId})` }, document.createTextNode(era.name)))
+        // Shrink a long name to fit its era (about 0.6em per character), down to 9px, then clip.
+        svg('text', { x: ex + 7, y: y + 21, 'clip-path': `url(#${clipId})`, style: `font-size:${Math.max(9, Math.min(12, (ew - 14) / (era.name.length * 0.6)))}px` }, document.createTextNode(era.name)))
       g.addEventListener('mousemove', (e) => showTip(e, `<b>${era.name}</b><span class="muted">${era.start} → ${era.end}</span><br>${era.summary}`))
       g.addEventListener('mouseleave', hideTip)
       parts.push(g)
