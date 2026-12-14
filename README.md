@@ -17,7 +17,10 @@ npm run digests          # data/digests/: one file per week, standout sessions, 
 npm run render           # out/wrapped-<year>.html from the counts alone
 ```
 
-Then, from Claude Code, run the summarising workflow and render again:
+Or start Claude Code in this repo and run `/generate-wrapped`: it does all of this, including
+the workflow below, and checks the page in a browser before handing it over.
+
+By hand, from Claude Code, run the summarising workflow and render again:
 
 ```
 npm run --silent workflow-args      # prints the args
@@ -31,8 +34,8 @@ an Opus synthesis that names the eras, writes the timeline, the cards and a pers
 and four fact-checkers that confirm, redate or drop each timeline event against the digests.
 Each agent writes its result under `data/llm/`, so a re-render never needs the workflow again.
 
-Options (flags or environment variables): `--year=2026` / `WRAPPED_YEAR`, `--claude-dir=` /
-`CLAUDE_CONFIG_DIR`, `--data-dir=` / `WRAPPED_DATA_DIR`. `npm run digests -- --standouts=100`
+Options (environment variables, or flags after `npm run <script> --`): `WRAPPED_YEAR` /
+`--year=2026`, `CLAUDE_CONFIG_DIR` / `--claude-dir=`, `WRAPPED_DATA_DIR` / `--data-dir=`. `npm run digests -- --standouts=100`
 sets how many sessions get a deep read. `npm run --silent workflow-args -- --known-events="…"`
 passes events you want on the timeline.
 
